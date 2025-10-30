@@ -130,3 +130,32 @@ export const syncData = async (): Promise<SyncResult> => {
 
   return { pushed, pulled, deleted, failed };
 };
+
+//Đảm bảo tính ổn định và bền vững dữ liệu:
+
+// App không crash khi không có Internet.
+
+// Trong hàm syncData, toàn bộ quá trình đồng bộ đều được bọc trong try...catch,
+// nên khi mất Internet hoặc request thất bại, app chỉ tăng biến failed++ chứ không bị crash.
+// Nghĩa là nếu mất mạng, chỉ hiện log “Sync failed” mà ứng dụng vẫn chạy bình thường, dữ liệu local không bị ảnh hưởng.
+
+// Sau khi khởi động lại, dữ liệu local vẫn tồn tại và trùng khớp với lần sync gần nhất.
+
+// Em sử dụng SQLite để lưu categories và products, nên dữ liệu vẫn tồn tại trên thiết bị kể cả khi đóng app hoặc tắt máy.
+// Khi mở lại app, dữ liệu này được đọc lại bằng:
+// await db.getAllAsync("SELECT * FROM categories");
+// await db.getAllAsync("SELECT * FROM products");
+// Nhờ vậy, sau khi khởi động lại, dữ liệu hiển thị đúng như trước và trùng khớp với lần đồng bộ cuối cùng.
+
+// Không xảy ra lỗi khoá ngoại khi xoá danh mục hoặc sản phẩm.
+
+// Khi tạo bảng, em có bật ràng buộc khoá ngoại và chế độ cascade delete:
+// category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE
+// Ngoài ra có dòng:
+// PRAGMA foreign_keys = ON;
+// Nghĩa là khi xoá một danh mục, tất cả sản phẩm thuộc danh mục đó cũng tự động
+// bị xoá theo, không gây lỗi “foreign key constraint failed”.
+
+// “Cascade Delete nghĩa là khi em xóa một danh mục, tất cả sản phẩm thuộc danh mục đó sẽ tự động bị xóa theo.
+// Em bật ràng buộc này bằng ON DELETE CASCADE trong bảng products, và dùng PRAGMA foreign_keys = ON để SQLite thực thi ràng buộc.
+// Nhờ vậy app không bị lỗi khóa ngoại khi xóa danh mục.”
